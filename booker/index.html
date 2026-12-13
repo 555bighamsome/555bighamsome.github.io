@@ -834,6 +834,79 @@ legend{padding:0 0 4px}
 .other-room svg{flex:none}
 @media(max-width:600px){.other-room span:nth-child(2){max-width:8em}}
 
+/* Link later openings to the search, without moving the original interval. */
+.match-period{margin-left:12px;color:var(--slate);font-size:16px;font-weight:400;white-space:nowrap;letter-spacing:0}
+.track .original-span,.legend .brace-key{height:7px;border:1px solid var(--slate);border-top:0;border-radius:0}
+.track .original-span{position:absolute;top:calc(100% + 5px);pointer-events:none}
+.legend .brace-key{width:22px;background:transparent}
+.times-view .late-line{min-height:94px}
+.late-line .time-column{padding-bottom:10px}
+.late-line.compact-time .time-column .mobile-when{bottom:0;line-height:18px;color:var(--later);font-size:14px;font-weight:600}
+.late-line.compact-time .time-column{padding-bottom:24px}
+
+/* Equal weight for keeping the time and keeping the room. */
+.detail-place .save.detail{margin-left:auto;align-self:flex-start;min-width:44px;padding:0}
+.detail-place .save.detail span{display:none}
+.slot-choices{border-bottom:1px solid var(--line);margin:12px 0}
+.choice-row,.time-match{display:flex;min-height:44px;width:100%;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--rule)}
+.choice-row>span:first-child{display:grid;grid-template-columns:120px 1fr;align-items:baseline;gap:8px;color:var(--slate);white-space:nowrap}
+.choice-row strong{color:var(--ink);font-size:17px;font-weight:600}
+.choice-action{display:flex;align-items:center;gap:4px;font-weight:600;text-align:right}
+.choice-action small{display:block;color:var(--slate);font-size:14px;font-weight:400;text-wrap:balance}
+.choice-action .ico,.time-match>.ico{width:16px;height:16px;flex:none}
+.choice-row:hover,.time-match:hover{background:var(--sky)}
+.choice-row:is(:hover,:focus-visible) .choice-action{color:var(--edinburgh)}
+.no-later{font-size:15px;padding-block:8px;border-top:1px solid var(--rule)}
+.exact-rooms{width:min(560px,calc(100vw - 24px))}
+.match-summary{margin-bottom:12px}
+.time-match .thumb{width:68px;height:58px}
+.time-match .info{flex:1}
+.time-match .info strong{font-size:17px}
+.time-match .distance{font-size:14px}
+.room-detail:has(.slot-choices) .detail>dl{margin-top:16px}
+@media(max-width:740px){
+ .match-period{font-size:15px;margin-left:8px}
+ .times-view .annotations .legend{font-size:13px;gap:8px 12px}
+ .legend span{gap:5px}
+ .legend i{width:14px}
+ .legend .brace-key{width:16px}
+ .times-view .annotations{padding-block:12px 4px}
+ .times-view .late-line{min-height:0}
+ .late-line .time-column{padding-bottom:14px}
+ .late-line.compact-time .time-column{padding-bottom:0}
+ .late-line.compact-time .time-column .mobile-when{margin-top:14px}
+}
+@media(max-width:530px){
+ .choice-row{gap:8px;padding:8px 0}
+ .choice-row>span:first-child{display:flex;flex-direction:column;gap:0;font-size:15px}
+ .choice-row strong,.choice-action{font-size:16px}
+ .detail-place:has(.save){gap:8px}
+ .detail-place .save.detail{align-self:center}
+ .time-match{gap:8px}
+ .time-match .thumb{width:54px;height:48px}
+ .time-match .info>span{font-size:14px}
+}
+@media(max-width:369px){
+ .detail-place:has(.save) .place-photo,.time-match .thumb{display:none}
+ .choice-action{font-size:15px}
+}
+@media(max-width:940px) and (min-width:741px){
+ .times-view .result-heading .match-period{display:none}
+}
+@media(max-width:380px){
+ .match-period{font-size:14px}
+}
+.room-detail .dialog-head:has([aria-label="Back"]),.exact-rooms .dialog-head{padding-block:10px}
+.time-column .mobile-when:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:3px}
+@media(max-width:419px){
+ .times-view .annotations .legend:has(.brace-key){display:grid;grid-template-columns:auto auto auto;gap:6px 18px}
+ .choice-action>span{text-wrap:balance}
+}
+@media(max-width:740px){
+ .late-line.compact-time .time-column button.mobile-when{min-height:40px;margin-top:10px}
+ .late-line.compact-time{padding-bottom:0}
+}
+
 </style>
 </head>
 <body>
@@ -2024,14 +2097,15 @@ function schedule(r,v,axis,late=false,staticOnly=false){
  const blocks=gaps(r,axis,v).map(([a,b])=>'<i class="booked" style="'+axis.box(a,b)+'"></i>').join('');
  const narrow=lengthOf(v)/axis.span<.2;
  const text=times(v);
- const attr='style="'+axis.box(from,until)+'" aria-label="View '+r.name+' at '+building(r)+', '+text+'" title="'+text+' · '+r.name+'"';
+ const attr='style="'+axis.box(from,until)+'" aria-label="View '+r.name+' at '+building(r)+', '+text+(late?', requested '+times(q):'')+'" title="'+text+' · '+r.name+'"';
  const cls='slot'+(late?' later-slot':'')+(narrow?' narrow':'');
+ const request=late&&!staticOnly?'<span class="original-span" aria-hidden="true" style="'+axis.box(minute(q.start),minute(q.end))+'"></span>':'';
  const actual=staticOnly?'<span class="'+cls+'" style="'+axis.box(from,until)+'"><span>'+text+'</span></span>':
   button('open','<span>'+text+'</span>',cls,r.id,attr+' data-start="'+v.start+'" data-end="'+v.end+'"');
- return '<div class="graphic">'+axis.lines+'<div class="track" aria-label="Availability at '+safe(building(r))+'">'+blocks+actual+'</div></div>';
+ return '<div class="graphic">'+axis.lines+'<div class="track" aria-label="Availability at '+safe(building(r))+'">'+blocks+actual+request+'</div></div>';
 }
 function legend(later){
- return '<div class="legend"><span><i class="available"></i>Free</span><span><i class="booked"></i>Unavailable</span><span><i class="match"></i>Your time</span>'+(later?'<span><i class="alternative"></i>Later start</span>':'')+'</div>';
+ return '<div class="legend"><span><i class="available"></i>Free</span><span><i class="booked"></i>Unavailable</span><span><i class="match"></i>Full match</span>'+(later?'<span><i class="alternative"></i>Later start</span><span><i class="brace-key"></i>Your time</span>':'')+'</div>';
 }
 function meetingAccess(r){
  return r.roomType==='meeting' ? '<span class="entry-check">'+safe(cardAccess(r))+'</span>' : '';
@@ -2059,10 +2133,13 @@ function lateExplanation(r){
 }
 function resultsRow(r,v,axis,late=false,grouped=false){
  const label='View '+r.name+' at '+building(r)+' for '+times(v)+(r.roomType==='meeting'?'. '+safe(cardAccess(r)):'');
+ const when=late?button('open','Next full slot '+times(v),'mobile-when',r.id,
+   'data-start="'+v.start+'" data-end="'+v.end+'" aria-label="Compare '+r.name+' at '+times(v)+' with '+times(q)+'"'):
+   '<span class="mobile-when">'+times(v)+'</span>';
  return '<div class="room-line '+(late?'late-line':'')+(lengthOf(v)/axis.span<.2?' compact-time':'')+'" data-building="'+r.buildingId+'">'+
   button('open',grouped?roomDescription(r):(!late?photo(r):'')+info(r,late)+'<span class="distance">'+(late?lateExplanation(r):distLabel(r))+'</span>','room-name',r.id,
    'aria-label="'+label+'" data-start="'+v.start+'" data-end="'+v.end+'"')+
-  '<div class="time-column">'+axis.marks+schedule(r,v,axis,late)+'<span class="mobile-when">'+times(v)+'</span></div>'+savedButton(r,v)+'</div>';
+  '<div class="time-column">'+axis.marks+schedule(r,v,axis,late)+when+'</div>'+savedButton(r,v)+'</div>';
 }
 function foldLabel(){
  const all=preview.groups.filter(g=>g.id!==activeBuilding).every(g=>folded.has(g.id));
@@ -2075,7 +2152,8 @@ function resultTitle(custom='',bulk=false){
  const label=custom||studyCount||(preview.suggested?'Meeting rooms nearby':view==='map'&&b<n?countLabel(n)+' in '+b+(b===1?' building':' buildings'):countLabel(n)+status);
  const fold=bulk?button('fold-list',foldLabel(),'text-btn fold-list'):'';
  const heading=bulk&&!custom&&!preview.suggested&&!studyCount?countLabel(n)+'<span class="extra">'+status+'</span>':label;
- return '<div class="result-heading"><h2>'+heading+'</h2>'+fold+'<label class="sort"><select id="sort" aria-label="Order rooms by">'+
+ return '<div class="result-heading"><h2>'+heading+
+  (preview.later.length&&!custom&&!bulk&&!preview.suggested?'<span class="match-period">'+times(q)+'</span>':'')+'</h2>'+fold+'<label class="sort"><select id="sort" aria-label="Order rooms by">'+
   options(sort,{distance:'Nearest first',capacity:'Fewest seats first',building:'Building A–Z'})+'</select>'+icon('chevron-down')+'</label></div>';
 }
 function partialList(){
@@ -2132,7 +2210,7 @@ function timetable(){
  const remaining=preview.groups.filter(g=>g!==current);
  const rows=preview.matches.filter(m=>m.room.buildingId!==current?.id);
  const hasRooms=!!preview.matches.length;
- const alt=late.length&&hasRooms?button('later','Later at '+locationName(q)+' · '+late[0].start+icon('chevron-right'),'text-btn later-jump','','aria-label="See later times at '+locationName(q)+' from '+late[0].start+'"'):'';
+ const alt=late.length&&hasRooms&&preview.matches.length>2?button('later','Later at '+locationName(q)+' · '+late[0].start+icon('chevron-right'),'text-btn later-jump','','aria-label="See later times at '+locationName(q)+' from '+late[0].start+'"'):'';
  const key=hasRooms||late.length?'<div class="annotations">'+legend(late.length)+alt+'</div>':'';
  let html=fallbackNotice();
  if(current){
@@ -2161,7 +2239,14 @@ function showLater(){
  const h=main.querySelector('.later h2');
  if(!h)return;
  h.tabIndex=-1;h.focus({preventScroll:true});
- h.closest('.later').scrollIntoView({block:'start'});
+ const section=h.closest('.later');
+ // Keep a short list in view alongside the alternative time.
+ const bar=el('.actions'), top=bar.offsetHeight+8;
+ const bottom=section.getBoundingClientRect().bottom+scrollY;
+ const first=el('.times-view').getBoundingClientRect().top+scrollY;
+ if(bottom<=innerHeight-8)window.scrollTo(0,0);
+ else if(bottom-first<innerHeight-top-8)window.scrollTo(0,Math.max(0,first-top));
+ else section.scrollIntoView({block:'start'});
 }
 function roomDescription(r){
    const facilities=[r.seats+' seats'];
@@ -2185,12 +2270,12 @@ function mapRow(group){
  return '<section class="map-row'+(open?' expanded':'')+'" data-building="'+group.id+'"'+(activeBuilding===group.id?' aria-current="true"':'')+'><div class="group-head">'+head+(single?savedButton(r,q):'')+'</div>'+choices+'</section>';
 }
 function nextHere(){
- const later=preview.later[0],atOrigin=preview.groups.some(b=>b.id===q.location);
+ const later=preview.later[0];
  if(!later)return '';
- const wait=minute(later.start)-minute(q.start);
- const line=atOrigin?'More rooms later':wait>0 && wait<60?
-   'Start '+wait+' min later for the full '+lengthOf(q)+' min':'No match for the full '+lengthOf(q)+' minutes';
- return button('timetable','<span class="origin-symbol" aria-hidden="true"></span><span class="info"><strong>'+locationName(q)+'</strong><span>'+line+'</span></span><span class="next-time">From '+later.start+icon('chevron-right')+'</span>','at-origin',q.location,'aria-label="See later times at '+locationName(q)+', from '+later.start+'"');
+ // A building may have several later rooms. Only the first one starts at this time.
+ const line=later.room.name+' · '+lengthOf(q)+' min';
+ const label='See later times at '+locationName(q)+', from '+later.start+'. '+later.room.name+', '+times(later);
+ return button('timetable','<span class="origin-symbol" aria-hidden="true"></span><span class="info"><strong>'+locationName(q)+'</strong><span>'+line+'</span></span><span class="next-time">From '+later.start+icon('chevron-right')+'</span>','at-origin',q.location,'aria-label="'+safe(label)+'"');
 }
 // Only suggest dropping a whiteboard when this brings a genuinely closer room
 // into range. Keep the result list, pins and all of the user's criteria intact
@@ -2342,7 +2427,7 @@ modal.addEventListener('change',e=>{
    el('#start-picker')?.focus({preventScroll:true});
  }
 });
-modal.addEventListener('close',()=>{if(!modal.open)focusReturn()});
+modal.addEventListener('close',()=>{if(!modal.open){choiceOrigin=null;focusReturn()}});
 function searchDialog(){
  const locations={'george-square':'George Square area',...Object.fromEntries([...M.buildings].sort((a,b)=>a.name.localeCompare(b.name,'en-GB',{numeric:true})).map(b=>[b.id,b.name]))};
  dialog('Edit search','<form id="search-form" class="fields"><div class="pair search-area"><label>Building or area<select name="location" id="location">'+options(q.location,locations)+'</select></label>'+
@@ -2358,11 +2443,11 @@ function searchDialog(){
   modal.close();remember(next);
  };
 }
-function filterDialog(){
+function filterDialog(back=''){
  dialog('Filters','<form id="filter-form" class="fields"><label>Distance from '+locationName(q)+'<select name="radius" id="radius">'+options(q.radius,radii)+'</select></label>'+
  '<div class="pair"><label>Room type<select name="roomType">'+options(q.roomType,types)+'</select></label><label>Activity<select name="activity">'+options(q.activity,activity)+'</select></label></div>'+
  '<fieldset><legend>Equipment</legend>'+Object.entries(needs).map(([name,label])=>'<label><input type="checkbox" name="'+name+'" '+(q[name]?'checked':'')+'>'+label+'</label>').join('')+'</fieldset><p class="filter-note note" role="status"></p>'+
- '<div class="buttons">'+button('clear','Reset filters','text-btn')+'<button id="apply-filters" class="primary">Apply filters</button></div></form>');
+ '<div class="buttons">'+button('clear','Reset filters','text-btn')+'<button id="apply-filters" class="primary">Apply filters</button></div></form>','',back);
  const f=el('#filter-form');
  const draft=()=>{const data=new FormData(f);return {...q,activity:data.get('activity'),roomType:data.get('roomType'),radius:Number(data.get('radius')),...Object.fromEntries(Object.keys(needs).map(k=>[k,data.has(k)]))}};
  f.onchange=()=>{const value=draft(),matches=M.search(value),n=matches.matches.length;
@@ -2432,10 +2517,53 @@ function conflictClock(r,v,original){
   '<div class="requested-time">Requested '+times(original)+'</div>'+
   '<p class="detail-note">'+note.slice(0,-1)+'<span class="'+rangeClass+'"> ('+ranges+')</span>.</p></div>';
 }
+// A room can have a later opening even if the original time works somewhere else.
+// Keep the request immutable while moving between the two proposals.
+let choiceOrigin=null;
+function decisionRows(r,slot,request){
+ const matches=preview.matches,n=matches.length;
+ const other=!n?'Change filters':preview.suggested?'See '+n+' meeting room'+(n===1?'':'s'):
+   n===1?'View '+matches[0].room.name:'See '+countLabel(n);
+ const alt=n===1&&!preview.suggested?matches[0].room:null;
+ const where=alt?building(alt)+' · '+distLabel(alt,request):'';
+ const choice=(action,title,period,label,location='')=>button(action,
+   '<span><strong>'+title+'</strong><span>'+times(period)+'</span></span>'+
+   '<span class="choice-action"><span>'+safe(label)+(location?'<small>'+safe(location)+'</small>':'')+
+   '</span>'+icon('chevron-right')+'</span>','choice-row',r.id);
+ return '<div class="slot-choices" role="group" aria-label="Meeting options">'+
+    (!n?'<p class="no-later">No rooms match your filters at '+times(request)+'.</p>':'')+
+    choice('keep-time','Keep the time',request,other,where)+
+    (slot?choice('review','Keep the room',slot,'Review selection'):
+     '<p class="no-later">No later '+lengthOf(request)+'-minute slot in this room today.</p>')+'</div>';
+}
+function showTimeMatches(returnId){
+ if(!choiceOrigin)return;
+ const request=choiceOrigin.request, matches=preview.matches;
+ if(!matches.length){filterDialog('back-choice');return}
+ if(matches.length===1&&!preview.suggested){openTimeMatch(matches[0].room.id);return}
+ const label=preview.suggested?'No study rooms match. These meeting rooms are free at your time.':
+   countLabel(matches.length)+' for '+people(request.people)+' · '+enquiryDate(request);
+ const rows=matches.map(({room})=>button('time-match',photo(room)+info(room,false)+
+   '<span class="distance">'+distLabel(room,request)+'</span>'+icon('chevron-right'),'time-match',room.id)).join('');
+ dialog('Rooms for '+times(request),'<p class="match-summary">'+label+'</p><div class="time-matches">'+rows+'</div>','exact-rooms','back-choice');
+ if(returnId){
+   const row=[...modal.querySelectorAll('.time-match')].find(b=>b.dataset.id===returnId);
+   if(row){row.focus({preventScroll:true}); row.scrollIntoView({block:'center'})}
+ }
+}
+function openTimeMatch(id){
+ const entry=preview.matches.find(e=>e.room.id===id);
+ if(!entry||!choiceOrigin)return;
+ const request=roomQuery(entry.room,choiceOrigin.request);
+ if(M.evaluateRoom(entry.room,request).eligible)details(entry.room,request,'time-match',request);
+}
 function details(r,v,ctx='room',original=q){
  detailOrigin=original;
  selected=r;detailContext=v;selectKey=ctx;
  const e=M.evaluateRoom(r,v), canChoose=e.eligible;
+ const conflict=ctx==='room'&&M.evaluateRoom(r,original).gaps.length>0;
+ const returnPath=ctx==='time-match'?(preview.matches.length===1&&!preview.suggested?'back-choice':'keep-time'):'';
+ if(conflict)choiceOrigin={room:r,slot:v,request:original};
  
  const isLate=ctx==='room'&&minute(v.start)>minute(q.start);
  const axis=ctx==='shortlist'||minute(v.start)<minute(q.start)?ruler(v):ruler(q,[v]);
@@ -2445,7 +2573,8 @@ function details(r,v,ctx='room',original=q){
  if(canChoose){
   const comparison=conflictClock(r,v,original);
   const bounds=M.freeIntervals(r,0,1440).find(([a,b])=>a<=minute(v.start)&&b>=minute(v.end));
-  timing='<div class="period"><div>'+startPicker(r,v)+'<span class="period-day">'+enquiryDate(v)+' · '+people(v.people)+'</span></div><span>'+lengthOf(v)+' minutes</span></div>'+
+  const period=ctx==='time-match'?'<b>'+times(v)+'</b>':startPicker(r,v);
+  timing='<div class="period"><div>'+period+'<span class="period-day">'+enquiryDate(v)+' · '+people(v.people)+'</span></div><span>'+lengthOf(v)+' minutes</span></div>'+
     (comparison||'<div class="detail-clock">'+axis.marks+schedule(r,v,axis,isLate,true)+'</div>');
   if(!comparison&&isLate&&bounds&&bounds[0]>minute(q.start)){
    const prior=M.freeIntervals(r,0,bounds[0]).filter(pair=>pair[1]>minute(q.start)).at(-1);
@@ -2454,15 +2583,15 @@ function details(r,v,ctx='room',original=q){
  }else{
   const gap=e.gaps.map(([a,b])=>time(a)+'–'+time(b)).join(', ');
   timing='<p class="detail-note">'+(gap?'Unavailable '+gap+'. ':'')+(e.unknown.length?'Check access, equipment and study rules with the building before choosing this room.':'')+'</p>';
-  const next=M.nextSlot(r,v);
-  if(next)timing+=button('next','See '+times(next),'outline',r.id,'data-start="'+next.start+'" data-end="'+next.end+'"');
  }
+ const actions=conflict?decisionRows(r,canChoose?v:null,original):canChoose?
+    '<div class="detail-actions">'+button('review','Review selection'+icon('arrow-right'),'primary',r.id)+savedButton(r,v,'detail')+'</div>':'';
  dialog(building(r),'<div class="detail"><div class="detail-place">'+photo(r,'place-photo')+
- '<div><h3>'+r.name+'</h3>'+(known(r.floor)?'<p>'+r.floor+'</p>':'')+'<p>'+r.seats+' seats'+(r.activity?' · '+txtActivity(r):'')+'</p></div></div>'+timing+
+ '<div><h3>'+r.name+'</h3>'+(known(r.floor)?'<p>'+r.floor+'</p>':'')+'<p>'+r.seats+' seats'+(r.activity?' · '+txtActivity(r):'')+'</p></div>'+(conflict&&canChoose?savedButton(r,v,'detail'):'')+'</div>'+timing+(conflict?actions:'')+
  (r.screen==null&&r.whiteboard==null&&r.sockets==null?'':'<dl>'+bits.map(([label,value])=>'<div><dt>'+label+'</dt><dd>'+value+'</dd></div>').join('')+'</dl>')+
  (!known(r.entrance)?'<p class="access-note">'+cardAccess(r)+'</p>':'<h3>Getting in</h3><p>'+r.entrance+' · '+r.opening+'</p><p class="entry-check">'+cardAccess(r)+'</p>')+
  (r.layout==='Information unavailable'?'':'<h3>Study space</h3><p>'+r.layout+'. '+r.noise.replace('; some',', some').replace('; conversation','. Conversation')+'. '+r.privacy.replace('; sound','. Sound')+'.</p>')+
- (canChoose?'<div class="detail-actions">'+button('review','Review selection'+icon('arrow-right'),'primary',r.id)+savedButton(r,v,'detail')+'</div>':'')+'</div>','room-detail');
+ (conflict?'':actions)+'</div>','room-detail',returnPath);
 }
 function review(){
  const r=selected,v=detailContext;
@@ -2492,8 +2621,8 @@ function toggleSave(r,v,original){
  update(exists?'Removed from shortlist':'Saved to shortlist');
  if(keepPartial&&el('.others'))el('.others').open=true;
  if(modal.open){
-  el('.detail-actions .save').outerHTML=savedButton(r,v,'detail');
-  el('.detail-actions .save').focus({preventScroll:true});
+  modal.querySelector('.detail .save').outerHTML=savedButton(r,v,'detail');
+  modal.querySelector('.detail .save').focus({preventScroll:true});
  }
 }
 // Track the last result used, before the user scrolls back to the top navigation.
@@ -2617,7 +2746,17 @@ function go(action,t){
   case 'extent':mapWide=!mapWide;update();break;
   case 'district':otherDistrict=!otherDistrict;update();break;
   case 'demo-date':remember({...q,date:M.DEMO_DATE});break;
-  case 'open':case 'next':case 'partial':details(r,v);break;
+  case 'open':details(r,v);break;
+  case 'partial':{
+   const next=M.nextSlot(r,q);
+   details(r,next?{...q,...next}:q,'room',q);break;
+  }
+  case 'keep-time':showTimeMatches(selectKey==='time-match'?selected.id:null);break;
+  case 'time-match':openTimeMatch(id);break;
+  case 'back-choice':{
+   if(choiceOrigin)details(choiceOrigin.room,choiceOrigin.slot,'room',choiceOrigin.request);
+   break;
+  }
   case 'group':case 'building':openBuilding(id,action==='building');break;
   case 'save':toggleSave(r,modal.open?detailContext:v,modal.open?detailOrigin:q);break;
   case 'saved-room':{const item=saved.find(it=>it.key===id);if(item)details(item.r,item.v,'shortlist',item.original);break}

@@ -2793,7 +2793,18 @@ function mark(node){
 }
 for(const k of ['pointerover','focusin'])main.addEventListener(k,e=>mark(e.target));
 for(const k of ['pointerleave','focusout'])main.addEventListener(k,()=>mark(null));
+// A link from the sketch can open the same timetable slot as a manual search.
+const showChoices=location.hash==='#choices'&&initial===example;
+if(showChoices)view='timetable';
 update();
+if(showChoices){
+ const slot=main.querySelector('.late-line .slot[data-id="D"]');
+ if(slot){
+   showLater();
+   slot.focus({preventScroll:true});
+   go('open',slot);
+ }
+}
 })();
 
 </script>
